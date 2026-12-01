@@ -1,0 +1,171 @@
+No model beats addition on held-out doubles, by any prediction route, in any $\eta$ tertile.
+All results use the 131 held-out doubles (GEARS: 128, see below) and 5 random half-splits, with
+per-pair results averaged over splits. scGPT numbers are given per training seed (s1 / s2 / s3).
+
+\noindent\textbf{RQ1: joint prediction.} Addition wins on every metric (\Cref{tab:main}).
+Denoising the singles makes it worse: low-rank addition beats plain addition on only 23 of 131
+pairs. The best deep model, scGPT seed 1, has about twice addition's error; CPA has seven times.
+GEARS cannot perturb three doubles (a gene outside its gene-ontology graph), so it is scored
+on 128; addition scores 0.082 on the same pairs.
+
+\begin{table}[htb]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lrccc}
+\toprule
+Predictor & Pairs & MSE, top-20 DEGs $\downarrow$ & \pd, all genes $\uparrow$ & \pd, top-20 DEGs $\uparrow$ \\
+\midrule
+\textbf{Additive} & 131 & \textbf{0.081} [0.067, 0.096] & \textbf{0.873} [0.857, 0.886] & \textbf{0.959} [0.952, 0.964] \\
+Low-rank additive & 131 & 0.140 [0.123, 0.158] & 0.789 [0.766, 0.810] & 0.870 [0.847, 0.891] \\
+scGPT, s1 / s2 / s3 & 131 & 0.174 / 0.367 / 0.188 & 0.734 / 0.540 / 0.718 & 0.892 / 0.815 / 0.869 \\
+GEARS, strict, 3 runs & 128 & 0.231 / 0.199 / 0.195 & 0.610 / 0.662 / 0.615 & 0.838 / 0.849 / 0.814 \\
+CPA & 131 & 0.586 & 0.186 & 0.413 \\
+Train mean & 131 & 0.575 [0.494, 0.656] & 0.533 [0.488, 0.575] & 0.644 [0.582, 0.700] \\
+No change & 131 & 0.734 [0.643, 0.824] & undefined & undefined \\
+\bottomrule
+\end{tabular}
+\caption{Joint prediction of held-out doubles, mean [95\% bootstrap CI over pairs]. Addition
+beats every other predictor on every metric. GEARS sets no torch seed: its three strict-split
+runs give 0.195 to 0.231, and with the midterm run (0.181) and one extra run (0.113) the
+run-to-run spread is about twofold, but every run is worse than addition.}
+\label{tab:main}
+\end{table}
+
+\noindent\textbf{Non-additivity is a reproducible property of each pair.} As at the midterm,
+$\eta$ measured on two disjoint cell halves agrees with Spearman 0.944 (per seed 0.932 to 0.955;
+\Cref{fig:eta}), and the cross-half estimate of true $\eta^2$ accounts for 61\% of measured
+$\eta^2$. With $\eta$ from half 1 and error from half 2, $\eta$ and additive MSE correlate with
+Spearman 0.82 (\Cref{fig:addeta}); additive error rises from 0.028 to 0.153 from the low to the
+high tertile.
+
+\begin{figure}[htb]
+\centering
+\begin{minipage}{0.56\linewidth}
+\centering
+\includegraphics[width=\linewidth]{figs/fig1_eta_reliability.pdf}
+\captionof{figure}{$\eta$ replicates across disjoint cells. Left: half 1 vs.\ half 2. Right:
+cross-half estimate of true $\eta^2$ vs.\ measured $\eta^2$.}
+\label{fig:eta}
+\end{minipage}\hfill
+\begin{minipage}{0.40\linewidth}
+\centering
+\includegraphics[width=\linewidth]{figs/fig3_additive_vs_eta.pdf}
+\captionof{figure}{Additive error (half 2) against $\eta$ (half 1), one point per double.}
+\label{fig:addeta}
+\end{minipage}
+\end{figure}
+
+\noindent\textbf{RQ2: rollout.} No rollout beats addition either (\Cref{tab:rollout},
+\Cref{fig:adv}). For GEARS, carried rollout is better than its own joint prediction ($-0.079$
+vs.\ $-0.149$), as predicted at the midterm: it equals $x + g(A) + g(B)$, a sum of its trained
+singles, which is closer to the \addnull than its joint output. Its carried order gap is
+$10^{-8}$ (symmetric by construction), and its restated rollout counts $A$ twice and is the
+worst of its four routes. For scGPT the pattern reverses: carried rollout is three to four
+times worse than joint and depends strongly on order (MSE gap 0.20 to 0.33 between $A{\to}B$ and
+$B{\to}A$), while restated rollout matches joint, because the second step's label already
+names both genes. CPA scores about the same on every route ($-0.50$ to $-0.58$), with a carried
+order gap of 0.053.
+
+\begin{table}[htb]
+\centering
+\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{lcccc}
+\toprule
+Route & GEARS strict & scGPT s1 / s2 / s3 & CPA \\
+\midrule
+Joint & $-0.149$ (12\%) & $-0.093$ / $-0.286$ / $-0.107$ (17 / 6 / 12\%) & $-0.505$ (2\%) \\
+Carried rollout $A{\to}B$ & $-0.079$ (17\%) & $-0.360$ / $-0.414$ / $-0.314$ (3 / 1 / 6\%) & $-0.502$ (2\%) \\
+Restated rollout $A{\to}B$ & $-0.238$ (5\%) & $-0.098$ / $-0.280$ / $-0.117$ (16 / 5 / 10\%) & $-0.517$ (2\%) \\
+Measured-input carried & $-0.033$ (29\%) & $-0.358$ / $-0.337$ / $-0.319$ (3 / 3 / 5\%) & $-0.577$ (2\%) \\
+\midrule
+Carried order gap (MSE) & $1 \times 10^{-8}$ & 0.33 / 0.20 / 0.29 & 0.053 \\
+\bottomrule
+\end{tabular}
+\caption{Advantage over addition (MSE on the top-20 DEGs; 0 = addition, negative = worse), with
+the share of pairs where the model beats addition. Every 95\% CI lies below 0 (largest upper
+bound $-0.018$, GEARS measured-input). Order gap: mean $|$MSE$(A{\to}B) - $MSE$(B{\to}A)|$.}
+\label{tab:rollout}
+\end{table}
+
+\begin{figure}[htb]
+\centering
+\includegraphics[width=\linewidth]{figs/fig4_advantage_vs_eta.pdf}
+\caption{Advantage over addition against $\eta$ (half 1), one point per double; the line is
+addition. Rows: GEARS strict, scGPT seed 1, CPA. Points above the line are pairs where the model
+beats addition. They are rare on every route, including among the most non-additive pairs on
+the right.}
+\label{fig:adv}
+\end{figure}
+
+\noindent\textbf{Advantage does not grow with non-additivity.} The high-$\eta$ tertile is where
+a model with interaction knowledge has room to beat addition. No model does: in that tertile the
+joint advantage is $-0.096$ (GEARS), $-0.068$ / $-0.295$ / $-0.094$ (scGPT) and $-0.660$ (CPA),
+all with CIs below 0. The slope of joint advantage on $\eta$ has a CI including 0 for GEARS and
+all scGPT seeds, and is negative for CPA ($-0.17$ [$-0.23$, $-0.09$]).
+
+\noindent\textbf{A2: do predictions depend on the input cell?} GEARS: no (A2 excess
+$6 \times 10^{-7}$, floating-point rounding). scGPT: yes, in all three seeds, with excess over
+the sampling null of $+1.18$ [1.03, 1.34], $+0.97$ [0.86, 1.08] and $+1.11$ [0.96, 1.27] (null
+0.31 to 0.36; every pair above 0). CPA: yes, $+1.64$ [1.40, 1.87] (null 0.45). By A2 alone,
+composition is testable for scGPT and CPA. The diagnostics (\Cref{tab:a2a3}) show what the
+dependence is. GEARS carries the input difference in full (carry 1.00) and adds a fixed shift.
+scGPT carries only 15 to 22\% of it, its A2 vector correlates 0.96 with $-\Delta_A$, and its
+predicted cells have 3 to 6\% of the per-gene variance of control cells: it largely replaces its
+input with a stereotyped output. CPA carries 39\%, its A2 vector correlates 0.88 with
+$-\Delta_A$ (0.98 on the top-20 DEGs), and its predicted cells have 2\% of control variance.
+
+\begin{table}[htb]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lccc}
+\toprule
+ & GEARS strict & scGPT s1 / s2 / s3 & CPA \\
+\midrule
+A2 excess over null & 0 & 1.18 / 0.97 / 1.11 & 1.64 \\
+Carry (1 = input passed through) & 1.00 & 0.15 / 0.22 / 0.15 & 0.39 \\
+corr(A2 vector, $-\Delta_A$) & -- & 0.96 / 0.96 / 0.96 & 0.88 \\
+Predicted / control variance & 1.00 & 0.03 / 0.06 / 0.04 & 0.02 \\
+\midrule
+A3 joint & 0.01 [$-0.09$, 0.11] & 0.16 / 0.12 / 0.12 & 0.01 [$-0.08$, 0.09] \\
+A3 carried rollout $A{\to}B$ & 0 (exact) & 0.18 / 0.13 / 0.18 & $-0.01$ \\
+A3 measured-input carried & 0 (exact) & 0.22 / 0.21 / 0.22 & 0.23 \\
+\midrule
+\multicolumn{4}{l}{References for A3: zero = addition; forget-A 0.20, shrink-sum 0.21 (half 1);} \\
+\multicolumn{4}{l}{forget-A on half 2 0.22 (floor for the measured-input arm); replicate 0.78; ceiling 0.87.} \\
+\bottomrule
+\end{tabular}
+\caption{Input dependence and interaction recovery. A2 averages all 5 split seeds; carry,
+correlation and variance ratio use split seed 0. A3 is the Pearson correlation of the implied
+interaction with the measured half-2 interaction on the top-20 DEGs. scGPT joint A3 CIs: [0.08,
+0.24], [0.04, 0.20], [0.04, 0.21].}
+\label{tab:a2a3}
+\end{table}
+
+\noindent\textbf{A3: does any prediction recover the interaction?} No prediction approaches the
+ceiling of 0.87 (\Cref{tab:a2a3}). GEARS and CPA joint A3 are 0.01 with CIs spanning 0. scGPT's
+joint A3 is above 0 (0.12 to 0.16) but at or below the interaction-blind references (0.20 and
+0.21), which need no interaction knowledge at all: a prediction that under-shoots the sum of the
+singles scores 0.21. Measured-input A3 for scGPT and CPA (0.21 to 0.23) equals the half-2
+forget-A reference (0.22). That arm's input cells are drawn from half 2 and share noise with
+the target, so 0.22, not 0, is its floor for a model that discards its input.
+
+\noindent\textbf{Consistency checks.} \emph{Stability} (5 singles): GEARS's step ratio is
+exactly 1 at every step, so ten applications of $A$ move a cell ten times as far, to 10 times
+$\lVert A - \mathrm{ctrl}\rVert$ from the measured $A$ profile. scGPT saturates: step ratio 0.23
+at step 2 and 0.02 at step 10 (seeds agree: 0.23 / 0.26 / 0.23 at step 2). \emph{Drift}: a
+classifier separates predicted from real double cells with accuracy 0.98 for GEARS and 0.83 for
+scGPT joint predictions, against a real-vs-real floor of 0.50 and a control-vs-target scale of
+0.91: GEARS's predicted cells are easier to tell from real double cells than control cells are,
+and scGPT's nearly as easy. \emph{Round-trip} (diagnostic): scGPT and CPA return unlabelled cells close to
+control (shift correlation 0.04 to 0.24 for scGPT, $-0.05$ to 0.32 for CPA), as their training
+objective asks; GEARS passes trivially (0.76 to 0.99) because it adds nothing.
+
+\noindent\textbf{Part B: is the interaction present inside the models?} In CPA's basal latent,
+the cross-half interaction signal is 1.35 [0.74, 2.16], positive for 92\% of pairs: the
+interaction survives encoding of real double cells, although the adversary is meant to strip
+perturbation information. In scGPT, the last-layer token states carry the interaction through
+almost unchanged (ratio to the input tokens 0.96 [0.92, 1.01]; seeds 0.96 / 0.92 / 0.99).
+Neither result means a prediction path uses the signal; A3 says none does.

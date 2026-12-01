@@ -1,0 +1,13 @@
+Trained on single perturbations, none of GEARS, scGPT or CPA composes under its own output.
+None beats the \addnull on held-out doubles, by joint prediction or by rollout, and none
+recovers the measured interaction better than references that need no interaction knowledge.
+The failures have distinct mechanisms. GEARS's architecture cannot read its input. scGPT can
+read it but, trained only on control inputs, overwrites it with a low-variance prototype. CPA
+reads its input and erases it, even though its latent space retains the interaction. Input
+sensitivity on its own would have mistaken the last two for models that use cell state; only
+read together with interaction recovery and the erasure diagnostics does it tell composition
+from erasure. For virtual-cell world models, the precondition we tested does not hold for these
+models. Our results point at the training data as much as at architectures: every Norman
+training input is a control cell, so no model is ever shown a perturbation acting on a perturbed
+cell. Datasets with sequential or perturbed-input measurements, and losses that use them, are
+the next step.

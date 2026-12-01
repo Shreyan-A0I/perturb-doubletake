@@ -1,0 +1,79 @@
+The three models fail to compose for three different, nameable reasons, and none of them has
+learned how two perturbations interact.
+
+\noindent\textbf{A2 and A3 must be read together.} A2 alone would have said that scGPT and CPA
+are the models that ``use'' their input. The diagnostics show that both mostly use it by
+discarding it: their A2 vectors point along $-\Delta_A$, as they would for a model whose output
+does not depend on where it started. A model that composes would show a large A2 \emph{and} an
+A3 above the interaction-blind references with a small order gap. No model shows that
+combination:
+\begin{center}
+\small
+\begin{tabular}{llll}
+\toprule
+Model & A2 & A3 vs.\ references & Reading \\
+\midrule
+GEARS & 0 & 0 (rollout), 0.01 (joint) & ignores its input \\
+scGPT & large, $\approx -\Delta_A$ & at or below 0.20--0.21 & overwrites its input \\
+CPA & large, $\approx -\Delta_A$ & 0.01 (joint), below references & reads its input, then erases it \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\noindent\textbf{GEARS: architecture.} GEARS's input enters only as a final residual,
+$x + g(\mathrm{pert})$, so every rollout is a fixed sum of one-step predictions (carry 1.00,
+A2 0, carried A3 exactly 0, step ratio exactly 1). Its carried rollout beats its own joint
+prediction only because $g(A) + g(B)$ is closer to addition than $g(A, B)$; that is addition,
+not composition. On the strict split its joint A3 is 0.01; on its standard split, where it
+trains on some doubles, joint A3 is 0.11 to 0.29 across runs, so what interaction knowledge it
+shows comes from seen doubles.
+
+\noindent\textbf{scGPT: data and objective.} scGPT reads its input (A2 excess about 1 in all
+seeds), but every training input was a control cell, so nothing taught it how a perturbation
+acts on an already-perturbed cell. It responds by mapping inputs to a low-variance prototype of
+the target: 15 to 22\% of the input difference survives, predicted cells keep 3 to 6\% of the
+variance of real cells, and a repeated perturbation saturates within two steps. Its carried
+rollout therefore loses most of the first perturbation, which is why it is worse than joint and
+order-dependent. Its joint A3 of 0.12 to 0.16 is matched by references that need no
+interaction knowledge. The three training seeds agree on every qualitative conclusion, though
+seed 2 is markedly worse on joint error (0.367 vs.\ 0.174 and 0.188).
+
+\noindent\textbf{CPA: two predictions were wrong.} We predicted that CPA's adversarially trained
+basal encoder would strip the perturbation from real $A$ cells, giving a small A2, plausibly
+not above the null. A2 was the largest of the three models ($+1.64$). The diagnostics locate it:
+the A2 vector correlates 0.88 with $-\Delta_A$, so the excess is the $A$ state being erased in
+the output, not leaking through into it. We also predicted that the basal latent would carry
+little or no interaction signal. It carries a clear one (cross-half 1.35 [0.74, 2.16]). The
+interaction is present in CPA's latent, yet no prediction path uses it (joint A3 0.01, carried
+rollout A3 $-0.01$). The order gap we planned as a guard was small (0.053), but with A3 at 0
+this is uniformity, not composition. A1 shows CPA under-fit its training singles (\pd 0.26,
+vs.\ 0.54 for GEARS and 0.45 to 0.65 for scGPT), so the cells-based early stopping did not
+let it over-fit; it stopped with weak single predictions, and its predicted cells sit near a
+common output whatever the route.
+
+\noindent\textbf{GEARS and CPA: same capacity, different failures.} Both models build a double
+from a sum of single-perturbation embeddings, so their capacity for interactions sits only in
+the nonlinear layers after that sum. We expected that this could give both a nonzero joint A3.
+It did not: joint A3 is 0.01 for both, with CIs spanning 0. They fail rollout for different
+reasons: GEARS never reads its input, while CPA reads it and erases it.
+
+\noindent\textbf{Part C was not run.} Part C would add training losses that teach scGPT to
+carry state. Its premise is that the joint prediction knows something about interactions that
+rollout loses. The gate (joint A3 above 0 while carried A3 near 0) was not met: scGPT's carried
+A3 is at least its joint A3 in every seed, and both sit at the interaction-blind references. No
+singles-only loss could supply the missing knowledge, because Norman never shows a perturbation
+applied to an already-perturbed cell. We leave it, and a GEARS variant whose shift reads its
+input, as future work.
+
+\noindent\textbf{Ablation: smoothing the singles does not help.} Low-rank addition is worse than
+plain addition on 82\% of pairs. With pseudobulks from roughly 100 to 300 cells, single effects
+are already precise, and a rank-10 projection removes more signal than noise.
+
+\noindent\textbf{Caveat: $\eta$ partly tracks effect size.} $\eta$ correlates with the size of
+the double's shift (Spearman 0.54), and shift size predicts additive error about as well as
+$\eta$ (0.58). The tertile comparisons above avoid this, since every model is compared with
+addition on the same pairs, and no model's advantage turns positive in any tertile. Against
+$\eta$ relative to shift size, the advantage slope is positive for every model (for example
+GEARS $+0.24$ [0.14, 0.35]): models lose less to addition on pairs whose interaction is large
+relative to their shift. These pairs also have small shifts and so small absolute errors, so
+we do not read this as interaction knowledge.

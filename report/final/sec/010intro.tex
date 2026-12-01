@@ -1,0 +1,51 @@
+Perturbation response models such as GEARS~\cite{roohani2024gears},
+scGPT~\cite{cui2024scgpt} and State~\cite{arc2025state} predict how a cell's expression
+changes after a genetic perturbation. A control cell goes in; a predicted perturbed profile
+comes out. Because input and output share one expression space, a prediction can in
+principle be fed back in and perturbed again: $\mathrm{predict}(\mathrm{predict}(x, A), B)$.
+If a model has learned a reusable representation of cell state, that rollout should
+approximate the measured double perturbation $A{+}B$. If it is only a one-step map from
+control cells, it should not. As far as we know, no published work has tested which is the
+case.
+
+The question matters because of where the field is heading. Proposals for virtual-cell
+world models~\cite{xingsong2026} envision simulating cells under sequences of interventions,
+which needs a model whose output is a valid input. The starting point is sobering:
+Ahlmann-Eltze et al.~\cite{ahlmann2025} showed that on the Norman et
+al.~\cite{norman2019} doubles, deep models do not beat simple addition of the two single
+effects. They evaluated only the joint prediction.
+
+We ask the complementary question: do models compose under their own output? We train on
+single perturbations only, hold out every double, and compare three predictions per pair:
+the model's joint prediction of $A{+}B$, its sequential rollout $A$ then $B$, and simple
+baselines, mainly addition. We do not build a virtual cell; we test whether current models
+meet this precondition on the one dataset where it can be checked against measured
+combinations.
+
+Our contributions:
+\begin{itemize}[nosep]
+    \item A singles-only evaluation of three perturbation models on all 131 Norman doubles,
+    scoring joint prediction and three kinds of rollout against the \addnull, with a split-half
+    cell design that keeps the noise used to group pairs out of the targets they are scored on.
+    \item Two per-pair checks that together separate composition from its look-alikes: input
+    sensitivity (does the prediction depend on the input cell?) and interaction recovery
+    against interaction-blind references and a noiseless ceiling.
+    \item A mechanism for each failure: GEARS ignores its input, scGPT overwrites it, and CPA
+    erases it, while CPA's latent space retains interaction signal that no prediction uses.
+    Two of the predictions we wrote down for CPA before running it were wrong, and we report them.
+\end{itemize}
+
+\noindent\textbf{Changes since the midterm.}
+\begin{enumerate}[nosep]
+  \item \textbf{scGPT and CPA added.} GEARS cannot test composition, so scGPT (3 training
+  seeds) became required, and CPA was added as the third mechanism.
+  \item \textbf{Input sensitivity replaces the round-trip gate.} The round-trip check passes
+  real cells through with no label, which scGPT and CPA are trained to map to control. It
+  penalised them for their objective, so it is now a diagnostic, and input sensitivity (A2)
+  decides whether composition is testable.
+  \item \textbf{Interaction recovery and its references.} A3 scores the non-additive part
+  directly, against the replicate correlation, a noiseless ceiling, and references that need
+  no interaction knowledge.
+\end{enumerate}
+The ComboSciPlex and Replogle experiment, Geneformer (no expression decoder) and State remain
+out of scope. All code and results are public in the repository linked above.

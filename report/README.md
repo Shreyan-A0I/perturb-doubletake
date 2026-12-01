@@ -9,6 +9,8 @@ Paper writing for the course project.
 | `midterm/main.tex` | Title, authors and section layout; sections live in `midterm/sec/` |
 | `midterm/ref.bib` | References |
 | `midterm/figs/` | Copies of Figs. 1-3 from `../figures/` |
+| `final/` | Final report, same layout; `final/main.pdf` is the compiled version |
+| `final/figs/` | Figs. 1 and 3 from `../figures/`; Fig. 4 from `scripts/make_report_figures.py` (one run per model) |
 | `drafts/` | First drafts of the sections, as Markdown |
 
 ## Build

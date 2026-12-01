@@ -1,0 +1,112 @@
+We train on single perturbations only, score every held-out double on cells never used to
+select it, and compare models with the \addnull pair by pair.
+
+\noindent\textbf{Research questions.}
+\begin{itemize}[nosep]
+  \item \textbf{RQ1, joint.} Trained on singles only, does a model predict held-out doubles
+  better than addition, and is any advantage concentrated in measurably non-additive pairs?
+  \item \textbf{RQ2, composition.} Does the rollout $f(f(x, A), B)$ approach the measured
+  double as well as the joint prediction?
+  \item \textbf{RQ3, diagnosis.} When rollout fails, is it because the model ignores its
+  input, because it overwrites it, or because its own predictions drift away from real cells?
+\end{itemize}
+
+\noindent\textbf{Data.} Norman et al.~\cite{norman2019} CRISPRa Perturb-seq in K562 cells,
+GEARS-processed: 91,205 cells $\times$ 5,045 genes, 105 singles and 131 doubles. Every
+double has both of its singles measured.
+
+\noindent\textbf{Strict split.} All singles and control are training conditions; all 131
+doubles are test. GEARS's default split instead trains on some doubles. Under ours, a model
+and the \addnull see the same information. GEARS and scGPT hold out 10 validation singles,
+drawn only from singles that appear in no double (seed = training seed).
+
+\noindent\textbf{Split-half design.} Each condition's cells are split at random into two
+halves, repeated over 5 seeds. Half 1 is for measurement only: the non-additivity score
+$\eta$ and the top-20 differentially expressed genes (DEGs) used for scoring. Half 2 is for
+everything else: inputs to baselines and models, and the targets they are scored against.
+With $\Delta$ the pseudobulk shift from control in half $h$,
+\begin{equation}
+r_h = \Delta_{AB} - \Delta_A - \Delta_B, \qquad \eta_h = \lVert r_h \rVert .
+\end{equation}
+Because the halves have independent noise, $r_1 \cdot r_2$ is an unbiased estimate of the
+true squared residual. Pairs are grouped into $\eta$ tertiles using half 1.
+
+\noindent\textbf{Baselines.} All are built from half-2 pseudobulks of training conditions:
+\emph{no change} (control), \emph{train mean} (control + average single shift),
+\emph{additive} (control + $\Delta_A + \Delta_B$) and \emph{low-rank additive} (control +
+rank-10 SVD-denoised $\Delta_A + \Delta_B$).
+
+\noindent\textbf{Models: three routes to composition.} Each model sits behind one interface,
+$\mathrm{predict}(X, \mathrm{pert}) \to X$, in the same 5,045-gene log-normalised space.
+\begin{itemize}[nosep]
+  \item \textbf{GEARS}~\cite{roohani2024gears} sums gene-ontology embeddings of the perturbed
+  genes and adds the decoded result to the input: $\mathrm{out} = x + g(\mathrm{pert})$.
+  Its predicted shift cannot depend on the input. Trained on the strict split and, as a
+  diagnostic, on its standard split; 3 training runs each (cell-gears sets no torch seed, so
+  these measure run-to-run spread).
+  \item \textbf{scGPT}~\cite{cui2024scgpt}, fine-tuned from the whole-human checkpoint on the
+  strict-split singles (at most 15 epochs, early stopping on validation-single \pd, patience
+  5; 1,536 genes per training cell, all 5,045 at prediction). It reads input expression by
+  design, but every training input is a control cell. 3 training seeds; the seed also changes
+  the 10 validation singles, so seed disagreement cannot be attributed to initialisation alone.
+  \item \textbf{CPA}~\cite{lotfollahi2023cpa} (cpa-tools 0.8.8) encodes the input cell to a
+  basal latent that an adversary keeps free of perturbation information, adds perturbation
+  embeddings, and decodes. It composes in latent space by construction. Tutorial
+  hyperparameters, Gaussian likelihood on the log-normalised data (see Limitations), one
+  training seed. \emph{Early stopping differs by necessity:} CPA stops on held-out cells of
+  training conditions, because it cannot embed an unseen perturbation (its embedding would be
+  random), whereas GEARS and scGPT stop on held-out singles.
+\end{itemize}
+Predictions are anchored to the half-2 pseudobulk of their input condition, so models are
+not penalised for sampling noise in the $\sim$300 input cells. For each pair we compute the
+\emph{joint} prediction $f(x_0, \{A, B\})$; the \emph{carried} rollout $f(f(x_0, A), B)$; the
+\emph{restated} rollout $f(f(x_0, A), \{A, B\})$, both in both orders; and the
+\emph{measured-input} rollout $f(x_A, B)$, which starts from real $A$ cells.
+
+\noindent\textbf{Three per-pair checks.} With $e(X)$ the mean predicted shift of $B$ from input
+cells $X$:
+\begin{itemize}[nosep]
+  \item \textbf{A1, own singles}: \pd of the model's single predictions on training singles
+  (in-sample fit).
+  \item \textbf{A2, input sensitivity}: $\lVert e(X_A) - e(X_0)\rVert / \lVert e(X_0)\rVert$,
+  against the same quantity between two disjoint control samples (the cell-sampling null).
+  Its zero is a model that ignores its input. A2 decides whether composition is testable
+  at all, and replaces the midterm's round-trip gate, which passed real cells through with no
+  label: scGPT and CPA are trained to map unlabelled cells to control, so that check
+  penalised them for their training objective. It is kept as a diagnostic.
+  \item \textbf{A3, interaction recovery}: Pearson correlation between the interaction a
+  prediction implies, $\hat\Delta_{AB} - \hat\Delta_A - \hat\Delta_B$, and the measured
+  half-2 interaction $r_2$, on the top-20 DEGs. Its zero is the \addnull (0 by construction);
+  its references are the replicate correlation $\mathrm{corr}(r_1, r_2) = 0.78$ and the
+  noiseless ceiling $\sqrt{0.78} \approx 0.87$ (a noiseless prediction carries no noise of
+  its own).
+\end{itemize}
+
+\noindent\textbf{Diagnostics for a large A2.} A2 can be large for two opposite reasons: the
+model composes, or it erases the input. We separate them on split seed 0 with
+\emph{carry}, $\lVert \bar f(X_A, B) - \bar f(X_0, B)\rVert / \lVert \bar X_A - \bar X_0\rVert$
+(1 = input difference passed through, 0 = input ignored); the correlation of the A2 vector
+$e(X_A) - e(X_0)$ with $-\Delta_A$ (a model that discards its input gives exactly
+$-\Delta_A$); and the variance of predicted cells relative to their real input. We also score
+two \emph{interaction-blind references} against $r_2$, built from half-1 singles so they share
+no noise with the target: \emph{forget-A}, $-\Delta_A$ (what an input-erasing rollout implies),
+and \emph{shrink-sum}, $-(\Delta_A + \Delta_B)$ (what an under-shooting prediction implies). A
+model's A3 is evidence of interaction knowledge only if it exceeds these.
+
+\noindent\textbf{Consistency checks.} \emph{Stability}: apply the same single up to 10 times
+and report the step ratio $\lVert x_{k+1} - x_k\rVert / \lVert x_1 - x_0\rVert$. \emph{Drift}:
+a classifier's accuracy at telling predicted from real cells, against a real-vs-real floor and
+a control-vs-target scale. \emph{Latent additivity (Part B)}: the split-half test
+$\mathrm{mean}\,(r_1 \cdot r_2)/(\lVert r_1\rVert \lVert r_2\rVert)$ applied to model latents
+of real cells (scGPT token states; CPA basal latent), asking whether the interaction is
+present inside the model. Order and saturation are consistency checks only, since Norman
+measures joint perturbations.
+
+\noindent\textbf{Predictions written before the runs.} For each check we recorded the expected
+outcome before running it (\texttt{docs/TASKS.md} in the repository) and report misses
+plainly. Advantage over addition is $\mathrm{MSE}_{\mathrm{add}} - \mathrm{MSE}_{\mathrm{model}}$
+on the top-20 DEGs, so negative means worse than addition.
+
+\noindent\textbf{Inference.} Per-pair results are averaged over the 5 split seeds. All 95\%
+intervals come from 2,000 bootstrap resamples over pairs, never cells, because the pair is the
+unit of inference.

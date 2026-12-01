@@ -1,0 +1,15 @@
+Perturbation models predict a cell's expression after a genetic perturbation, and their
+output lives in the same space as their input. We ask whether feeding a prediction back in,
+$f(f(x, A), B)$, reproduces the measured double perturbation $A{+}B$, a property a
+virtual-cell ``world model'' would require. On the Norman et al.\ Perturb-seq dataset, with
+all singles in training and all 131 doubles held out, we test three models that represent
+three routes to composition: GEARS, whose predicted shift ignores its input; scGPT, which reads
+its input but was trained only on control inputs; and CPA, which composes in a latent space by
+design. No model beats the \addnull (control + effect of $A$ + effect of $B$) by joint
+prediction or by any rollout, in any non-additivity tertile; the best, scGPT, has about twice its
+error. Input sensitivity separates the failures: GEARS ignores its input, scGPT overwrites it
+(15--22\% of the input difference survives), and CPA reads it and then erases it. No prediction
+recovers the measured interaction better than references that need no interaction knowledge
+(correlation 0.20--0.21; ceiling 0.87). CPA's latent space does retain the interaction signal,
+but no prediction path uses it. Current models are one-step predictors, and Norman's
+control-only inputs cannot teach them more.

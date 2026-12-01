@@ -1,0 +1,26 @@
+\begin{itemize}[nosep]
+  \item \textbf{One dataset.} Norman is the only public set with doubles and all their
+  singles, so we cannot test generality on another cell type or perturbation modality. Its
+  training inputs are all control cells, which is itself the data limitation scGPT runs into.
+  \item \textbf{Biology of rollout.} Norman's guides act together for the whole experiment.
+  Neither rollout arm matches that exactly, and order and saturation cannot be validated
+  biologically.
+  \item \textbf{CPA's likelihood.} CPA was run with a Gaussian likelihood on log-normalised data
+  to match the shared input space, whereas its own tutorial uses raw counts with a
+  negative-binomial likelihood.
+  \item \textbf{CPA's early stopping and seeds.} CPA stops on held-out cells of training
+  conditions, not held-out singles, and was trained once with tutorial hyperparameters; it
+  under-fit its singles (\pd 0.26), so a tuned CPA may predict better. Its failure to use the
+  interaction signal in its latent is a finding about this configuration.
+  \item \textbf{Run-to-run spread.} GEARS sets no torch seed and its joint error varies about
+  twofold across runs. scGPT's seed changes both the initialisation and the validation singles.
+  Conclusions hold in every run, but single-run numbers should not be over-read.
+  \item \textbf{Diagnostics on one split seed.} Carry, erasure correlation and variance ratios
+  use split seed 0; A2 and A3 use all 5.
+  \item \textbf{Unpredictable pairs.} GEARS cannot perturb RHOXF2BB, KIAA1804 or IER5L, so 3
+  of 131 doubles are missing from its scores.
+  \item \textbf{Effect-size confound.} $\eta$ partly measures the size of the perturbation, not
+  only its non-additivity (\Cref{sec:analysis}).
+  \item \textbf{Models not tested.} State and other large transition models were out of scope;
+  a model trained on perturbed inputs could behave differently.
+\end{itemize}
